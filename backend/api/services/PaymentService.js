@@ -29,24 +29,24 @@ module.exports = {
 
     //Man darf nur fuer sich selbst Payments adden, ausser man ist ein Admin
     if (Number(sessionUserId) !== Number(user) && !req.session.user.isAdmin) {
-      return errors.ForbiddenError('Not allowed to add payment for this user.');
+      throw new errors.ForbiddenError('Not allowed to add payment for this user.');
     }
 
     // Validierung der erforderlichen Felder
     if (!paymentOption || !user) {
-      return errors.BadRequestError('Payment option and user ID are required.');
+      throw new errors.BadRequestError('Payment option and user ID are required.');
     }
 
     if (paymentOption === 'bank transfer' && !iban) {
-      return errors.BadRequestError('IBAN is required for bank transfers.');
+      throw new errors.BadRequestError('IBAN is required for bank transfers.');
     }
 
     if (paymentOption === 'credit card' && (!creditCardNumber || !expiryDate || !cvc)) {
-      return errors.BadRequestError('Credit card details (number, expiry date, and CVC) are required.');
+      throw new errors.BadRequestError('Credit card details (number, expiry date, and CVC) are required.');
     }
 
     if (paymentOption === 'paypal' && !paypalEmail) {
-      return errors.BadRequestError('PayPal email is required for PayPal payments.');
+      throw new errors.BadRequestError('PayPal email is required for PayPal payments.');
     }
 
     const newPayment = await Payment.create({
@@ -81,7 +81,7 @@ module.exports = {
 
     // Autorisierung: Gehört das gesuchte Payment dem eingeloggten User oder ist er Admin?
     if (Number(sessionUserId) !== Number(userId) && !req.session.user.isAdmin) {
-      return errors.ForbiddenError('Not allowed to find payment for this user.');
+      throw new errors.ForbiddenError('Not allowed to find payment for this user.');
     }
 
     // In der Daten nach allen Payments anhand des Users suchen
@@ -89,7 +89,7 @@ module.exports = {
 
     //Falls keine vorhanden -> 404
     if (!payments) {
-      return errors.NotFoundError('No payments found for this user.');
+      throw new errors.NotFoundError('No payments found for this user.');
     }
     return payments;
   },
@@ -114,13 +114,13 @@ module.exports = {
     const payment = await Payment.findOne({ id });
     if (!payment) {
       // Falls es die Payment-ID nicht gibt, direkt 404 liefern ohne weitere Verarbeitungsschritte
-      return errors.NotFoundError('Payment not found.' );
+      throw new errors.NotFoundError('Payment not found.' );
     }
 
     // Autorisierung: Gehört das Payment dem eingeloggten User oder ist er Admin?
     if (Number(payment.user) !== Number(sessionUserId) && !req.session.user.isAdmin) {
       // Falls nicht, 403 direkt liefern ohne weitere Verarbeitungsschritte
-      return errors.ForbiddenError('Not allowed to update this payment.');
+      throw new errors.ForbiddenError('Not allowed to update this payment.');
     }
 
     // Business Logik zur Ausführung des Updates
@@ -160,7 +160,7 @@ module.exports = {
 
     // Autorisierung: Gehört das Payment dem eingeloggten User oder ist er Admin?
     if (Number(payment.user) !== Number(sessionUserId) && !req.session.user.isAdmin) {
-      return errors.ForbiddenError('Not allowed to delete this payment.');
+      throw new errors.ForbiddenError('Not allowed to delete this payment.');
     }
 
     // Business Logik zur Ausführung des Updates
